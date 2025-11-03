@@ -6,61 +6,95 @@ type AppState = 'list' | 'detail';
 
 interface AppRouter {
   page: AppState;
-  toolId?: string;
+  itemId?: number;
 }
 
-interface Tool {
-  rowId: number;
-  toolId: string;
+interface Item {
+  itemId: number;
+  categoryId: number;
+  categoryName: string;
   name: string;
   description: string;
-  inventoryNumber: string;
-  categoryId: string;
-  pricePerDay: number;
-  status: string;
-  visible: boolean;
+  price: number;
+  stockQuantity: number;
+  inStock: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
-interface ToolsResponse {
-  content: Tool[];
-  totalElements: number;
-  totalPages: number;
-  size: number;
-  number: number;
+interface Category {
+  categoryId: number;
+  name: string;
+  description: string;
+}
+
+interface ItemsResponse {
+  content: Item[];
+  pageable: {
+    pageNumber: number;
+    pageSize: number;
+    totalElements: number;
+    totalPages: number;
+  };
+}
+
+interface CategoriesResponse {
+  success: boolean;
+  data: Category[];
 }
 
 function App() {
-  const [tools, setTools] = useState<Tool[]>([]);
-  const [selectedTool, setSelectedTool] = useState<Tool | null>(null);
+  const [items, setItems] = useState<Item[]>([]);
+  const [selectedItem, setSelectedItem] = useState<Item | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
   const [router, setRouter] = useState<AppRouter>({ page: 'list' });
 
-  const API_BASE_URL = 'http://localhost:8080';
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
 
   useEffect(() => {
     if (router.page === 'list') {
-      fetchTools();
+      fetchItems();
     }
-  }, [page, search, router.page]);
+  }, [page, search, selectedCategory, router.page]);
 
-  const fetchTools = async () => {
+  const fetchCategories = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/categories/list`);
+      if (!response.ok) throw new Error('Failed to fetch categories');
+      const data: CategoriesResponse = await response.json();
+      setCategories(data.data);
+    } catch (err) {
+      console.error('Error fetching categories:', err);
+    }
+  };
+
+  const fetchItems = async () => {
     setLoading(true);
     try {
-      let url = `${API_BASE_URL}/api/customer/tools?page=${page}&size=12`;
-      if (search) {
-        url += `&search=${encodeURIComponent(search)}`;
+      let url = `${API_BASE_URL}/api/items?page=${page}&size=2`;
+
+      if (search && selectedCategory) {
+        url = `${API_BASE_URL}/api/items/search?search=${encodeURIComponent(search)}&categoryId=${selectedCategory}&page=${page}&size=2`;
+      } else if (search) {
+        url = `${API_BASE_URL}/api/items/search?search=${encodeURIComponent(search)}&page=${page}&size=2`;
+      } else if (selectedCategory) {
+        url = `${API_BASE_URL}/api/items/by-category/${selectedCategory}?page=${page}&size=2`;
       }
-      
+
       const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error('Failed to fetch tools');
-      }
-      
-      const data: ToolsResponse = await response.json();
-      setTools(data.content);
+      if (!response.ok) throw new Error('Failed to fetch items');
+
+      const data: ItemsResponse = await response.json();
+      setItems(data.content);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
@@ -68,16 +102,14 @@ function App() {
     }
   };
 
-  const fetchToolDetail = async (toolId: string) => {
+  const fetchItemDetail = async (itemId: number) => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/customer/tools/${toolId}`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch tool details');
-      }
-      
-      const tool: Tool = await response.json();
-      setSelectedTool(tool);
+      const response = await fetch(`${API_BASE_URL}/api/items/${itemId}`);
+      if (!response.ok) throw new Error('Failed to fetch item details');
+
+      const data = await response.json();
+      setSelectedItem(data.data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
@@ -85,108 +117,81 @@ function App() {
     }
   };
 
-  const navigateToDetail = (toolId: string) => {
-    setRouter({ page: 'detail', toolId });
-    fetchToolDetail(toolId);
+  const navigateToDetail = (itemId: number) => {
+    setRouter({ page: 'detail', itemId });
+    fetchItemDetail(itemId);
   };
 
   const navigateToList = () => {
     setRouter({ page: 'list' });
-    setSelectedTool(null);
+    setSelectedItem(null);
     setError(null);
   };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     setPage(0);
-    fetchTools();
   };
 
-  if (loading && (router.page === 'list' ? tools.length === 0 : !selectedTool)) {
-    return (
-      <div className="loading">
-        <h2>Loading...</h2>
-      </div>
-    );
-  }
+  const handleCategoryChange = (categoryId: number | null) => {
+    setSelectedCategory(categoryId);
+    setPage(0);
+  };
 
-  if (error) {
+  if (error && router.page === 'list') {
     return (
       <div className="error">
         <h2>Error: {error}</h2>
-        <button onClick={() => router.page === 'detail' ? navigateToList() : window.location.reload()}>
-          {router.page === 'detail' ? 'Back to Tools' : 'Retry'}
-        </button>
+        <button onClick={() => window.location.reload()}>Retry</button>
       </div>
     );
   }
 
-  // Tool Detail View
-  if (router.page === 'detail' && selectedTool) {
+  // Item Detail View
+  if (router.page === 'detail' && selectedItem) {
     return (
       <div className="App">
         <header className="header">
-          <h1>Asset Sphere - Tool Rental</h1>
-          <p>Professional Tool Rental Service</p>
+          <h1>AssetSphere</h1>
+          <p>Inventory Management System</p>
         </header>
 
         <main className="main">
-          <section className="tool-detail">
+          <section className="item-detail">
             <button onClick={navigateToList} className="back-button">
-              ← Back to Tools
+              ← Back to Items
             </button>
-            
-            <div className="tool-detail-card">
-              <div className="tool-detail-header">
-                <h1>{selectedTool.name}</h1>
-                <span className={`status-badge ${selectedTool.status}`}>
-                  {selectedTool.status}
+
+            <div className="item-detail-card">
+              <div className="item-detail-header">
+                <h1>{selectedItem.name}</h1>
+                <span className={`stock-badge ${selectedItem.inStock ? 'in-stock' : 'out-of-stock'}`}>
+                  {selectedItem.inStock ? 'In Stock' : 'Out of Stock'}
                 </span>
               </div>
-              
-              <div className="tool-detail-content">
-                <div className="tool-description">
+
+              <div className="item-detail-content">
+                <div className="item-description">
                   <h3>Description</h3>
-                  <p>{selectedTool.description}</p>
+                  <p>{selectedItem.description}</p>
                 </div>
-                
-                <div className="tool-specs">
-                  <h3>Specifications</h3>
+
+                <div className="item-specs">
+                  <h3>Item Information</h3>
                   <div className="specs-grid">
                     <div className="spec-item">
-                      <label>Inventory Number:</label>
-                      <span>{selectedTool.inventoryNumber}</span>
-                    </div>
-                    {selectedTool.serialNumber && (
-                      <div className="spec-item">
-                        <label>Serial Number:</label>
-                        <span>{selectedTool.serialNumber}</span>
-                      </div>
-                    )}
-                    <div className="spec-item">
                       <label>Category:</label>
-                      <span>{selectedTool.category?.name || 'N/A'}</span>
+                      <span>{selectedItem.categoryName}</span>
                     </div>
-                    {selectedTool.purchaseDate && (
-                      <div className="spec-item">
-                        <label>Purchase Date:</label>
-                        <span>{new Date(selectedTool.purchaseDate).toLocaleDateString()}</span>
-                      </div>
-                    )}
+                    <div className="spec-item">
+                      <label>Stock Quantity:</label>
+                      <span>{selectedItem.stockQuantity} units</span>
+                    </div>
+                    <div className="spec-item">
+                      <label>Price:</label>
+                      <span>${selectedItem.price.toFixed(2)}</span>
+                    </div>
                   </div>
-                </div>
-                
-                <div className="tool-pricing">
-                  <h3>Rental Information</h3>
-                  <div className="price-display">
-                    <span className="price">{selectedTool.pricePerDay} CZK</span>
-                    <span className="price-unit">per day</span>
-                  </div>
-                  {selectedTool.status === 'available' && (
-                    <button className="rent-button">
-                      Reserve Tool
-                    </button>
-                  )}
                 </div>
               </div>
             </div>
@@ -194,7 +199,7 @@ function App() {
         </main>
 
         <footer className="footer">
-          <p>&copy; 2024 Asset Sphere - Professional Tool Rental</p>
+          <p>&copy; 2024 AssetSphere - Inventory Management</p>
         </footer>
       </div>
     );
@@ -203,51 +208,76 @@ function App() {
   return (
     <div className="App">
       <header className="header">
-        <h1>Asset Sphere - Tool Rental</h1>
-        <p>Professional Tool Rental Service</p>
+        <h1>AssetSphere</h1>
+        <p>Inventory Management System</p>
       </header>
 
       <main className="main">
-        <section className="search-section">
-          <form onSubmit={handleSearch} className="search-form">
-            <input
-              type="text"
-              placeholder="Search tools..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="search-input"
-            />
-            <button type="submit" className="search-button">
-              Search
-            </button>
-          </form>
+        <section className="filter-section">
+          <div className="filter-controls">
+            <form onSubmit={handleSearch} className="search-form">
+              <input
+                type="text"
+                placeholder="Search items..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="search-input"
+              />
+              <button type="submit" className="search-button">
+                Search
+              </button>
+            </form>
+
+            <div className="category-filter">
+              <button
+                className={`category-btn ${selectedCategory === null ? 'active' : ''}`}
+                onClick={() => handleCategoryChange(null)}
+              >
+                All Categories
+              </button>
+              {categories.map((category) => (
+                <button
+                  key={category.categoryId}
+                  className={`category-btn ${selectedCategory === category.categoryId ? 'active' : ''}`}
+                  onClick={() => handleCategoryChange(category.categoryId)}
+                >
+                  {category.name}
+                </button>
+              ))}
+            </div>
+          </div>
         </section>
 
-        <section className="tools-section">
-          <h2>Available Tools</h2>
-          {loading ? (
-            <p>Loading...</p>
+        <section className="items-section">
+          <h2>Inventory</h2>
+          {loading && items.length === 0 ? (
+            <div className="loading"><p>Loading items...</p></div>
+          ) : items.length === 0 ? (
+            <div className="no-items"><p>No items found</p></div>
           ) : (
-            <div className="tools-grid">
-              {tools.map((tool) => (
-                <div 
-                  key={tool.toolId} 
-                  className="tool-card clickable"
-                  onClick={() => navigateToDetail(tool.toolId)}
+            <div className="items-grid">
+              {items.map((item) => (
+                <div
+                  key={item.itemId}
+                  className="item-card clickable"
+                  onClick={() => navigateToDetail(item.itemId)}
                 >
-                  <h3>{tool.name}</h3>
-                  <p className="tool-description">{tool.description}</p>
-                  <div className="tool-details">
-                    <span className="price">{tool.pricePerDay} CZK/day</span>
-                    <span className="inventory">#{tool.inventoryNumber}</span>
-                  </div>
-                  <div className="tool-status">
-                    <span className={`status-badge ${tool.status}`}>
-                      {tool.status}
+                  <div className="item-card-header">
+                    <h3>{item.name}</h3>
+                    <span className={`stock-badge ${item.inStock ? 'in-stock' : 'out-of-stock'}`}>
+                      {item.inStock ? 'In Stock' : 'Out of Stock'}
                     </span>
                   </div>
-                  <div className="tool-actions">
-                    <span className="view-details">Click for details →</span>
+                  <p className="item-description">{item.description}</p>
+                  <div className="item-info">
+                    <span className="category">{item.categoryName}</span>
+                    <span className="price">${item.price.toFixed(2)}</span>
+                  </div>
+                  <div className="item-stock">
+                    <span>Stock: {item.stockQuantity} units</span>
+                  </div>
+                  <div className="item-actions">
+                    <span className="view-details">View details →</span>
                   </div>
                 </div>
               ))}
@@ -255,26 +285,28 @@ function App() {
           )}
         </section>
 
-        <section className="pagination">
-          <button 
-            onClick={() => setPage(Math.max(0, page - 1))}
-            disabled={page === 0}
-            className="pagination-btn"
-          >
-            Previous
-          </button>
-          <span className="page-info">Page {page + 1}</span>
-          <button 
-            onClick={() => setPage(page + 1)}
-            className="pagination-btn"
-          >
-            Next
-          </button>
-        </section>
+        {!loading && items.length > 0 && (
+          <section className="pagination">
+            <button
+              onClick={() => setPage(Math.max(0, page - 1))}
+              disabled={page === 0}
+              className="pagination-btn"
+            >
+              Previous
+            </button>
+            <span className="page-info">Page {page + 1}</span>
+            <button
+              onClick={() => setPage(page + 1)}
+              className="pagination-btn"
+            >
+              Next
+            </button>
+          </section>
+        )}
       </main>
 
       <footer className="footer">
-        <p>&copy; 2024 Asset Sphere - Professional Tool Rental</p>
+        <p>&copy; 2024 AssetSphere - Inventory Management</p>
       </footer>
     </div>
   );

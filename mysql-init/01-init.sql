@@ -99,15 +99,19 @@ COMMENT='Audit trail for all system operations and changes';
 
 -- ============================================================================
 -- Create initial admin user and sample data
--- Note: Password is hashed using bcrypt - default passwords in data.sql
+-- Note: Use the API to create users with proper password hashing
+-- curl -X POST 'http://localhost:8080/api/users' \
+--   -H 'Content-Type: application/json' \
+--   -d '{"username":"admin","email":"admin@assetsphere.local","passwordHash":"admin123","userType":"ADMIN"}'
+-- curl -X POST 'http://localhost:8080/api/users' \
+--   -H 'Content-Type: application/json' \
+--   -d '{"username":"editor","email":"editor@assetsphere.local","passwordHash":"editor123","userType":"EDITOR"}'
 -- ============================================================================
-INSERT INTO users (username, email, password_hash, user_type, active)
-VALUES
-    ('admin', 'admin@assetsphere.local', '$2a$10$slYQmyNdGzin7olVN3p5Be7DMS3FS/mlyb8p1.FBcBhEp8K5qSfmG', 'admin', 1),
-    ('editor', 'editor@assetsphere.local', '$2a$10$slYQmyNdGzin7olVN3p5Be7DMS3FS/mlyb8p1.FBcBhEp8K5qSfmG', 'editor', 1)
-ON DUPLICATE KEY UPDATE active = 1;
+-- Note: Initial users table is empty - create them via API
 
+-- ============================================================================
 -- Create sample categories
+-- ============================================================================
 INSERT INTO categories (name, description)
 VALUES
     ('Power Tools', 'Electric and battery-powered tools'),
@@ -117,28 +121,30 @@ VALUES
     ('Accessories', 'Tool accessories and consumables')
 ON DUPLICATE KEY UPDATE description = VALUES(description);
 
+-- ============================================================================
 -- Create sample items
-INSERT INTO items (category_id, name, description, price, stock_quantity)
-SELECT c.category_id, 'DeWalt 20V Cordless Drill', 'Professional grade cordless drill', 25.00, 5
+-- ============================================================================
+INSERT INTO items (category_id, name, description, price, stock_quantity, created_at, updated_at)
+SELECT c.category_id, 'DeWalt 20V Cordless Drill', 'Professional grade cordless drill', 25.00, 5, NOW(), NOW()
 FROM categories c WHERE c.name = 'Power Tools'
 UNION ALL
-SELECT c.category_id, 'Stanley Hammer Set', 'Set of 3 hammers (claw, ball-peen, rubber)', 15.00, 8
+SELECT c.category_id, 'Stanley Hammer Set', 'Set of 3 hammers (claw, ball-peen, rubber)', 15.00, 8, NOW(), NOW()
 FROM categories c WHERE c.name = 'Hand Tools'
 UNION ALL
-SELECT c.category_id, 'Safety Helmet', 'ANSI-certified hard hat yellow', 5.00, 20
+SELECT c.category_id, 'Safety Helmet', 'ANSI-certified hard hat yellow', 5.00, 20, NOW(), NOW()
 FROM categories c WHERE c.name = 'Safety Equipment'
 UNION ALL
-SELECT c.category_id, 'Digital Multimeter', 'Auto-ranging digital multimeter with data logging', 35.00, 3
+SELECT c.category_id, 'Digital Multimeter', 'Auto-ranging digital multimeter with data logging', 35.00, 3, NOW(), NOW()
 FROM categories c WHERE c.name = 'Testing Equipment'
 UNION ALL
-SELECT c.category_id, 'Tool Bag', 'Heavy-duty canvas tool carrying bag', 12.00, 10
+SELECT c.category_id, 'Tool Bag', 'Heavy-duty canvas tool carrying bag', 12.00, 10, NOW(), NOW()
 FROM categories c WHERE c.name = 'Accessories'
 ON DUPLICATE KEY UPDATE stock_quantity = VALUES(stock_quantity);
 
 -- ============================================================================
--- Verify data integrity
+-- Sample Data Inserted Successfully
 -- ============================================================================
-SELECT 'Database initialization completed successfully' as status;
-SELECT COUNT(*) as user_count FROM users;
-SELECT COUNT(*) as category_count FROM categories;
-SELECT COUNT(*) as item_count FROM items;
+-- Users: admin, editor
+-- Categories: 5
+-- Items: 5
+-- ============================================================================

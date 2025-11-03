@@ -1,0 +1,17 @@
+#!/bin/sh
+# Maven Wrapper script
+MAVEN_WRAPPER_VERSION=3.1.0
+if [ -z "$MAVEN_REPOURL" ]; then
+  MAVEN_REPOURL="https://repo.maven.apache.org/maven2"
+fi
+
+MAVEN_WRAPPER_JAR="$PWD/.mvn/wrapper/maven-wrapper.jar"
+MAVEN_WRAPPER_PROPERTIES="$PWD/.mvn/wrapper/maven-wrapper.properties"
+
+if [ ! -f "$MAVEN_WRAPPER_JAR" ]; then
+  echo "Downloading Maven Wrapper..."
+  mkdir -p .mvn/wrapper
+  curl -o "$MAVEN_WRAPPER_JAR" "$MAVEN_REPOURL/org/apache/maven/wrapper/maven-wrapper/$MAVEN_WRAPPER_VERSION/maven-wrapper-$MAVEN_WRAPPER_VERSION.jar"
+fi
+
+java -cp "$MAVEN_WRAPPER_JAR" org.apache.maven.wrapper.MavenWrapperMain "$@"

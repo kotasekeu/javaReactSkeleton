@@ -17,12 +17,12 @@ public class OpenApiConfig {
     public OpenAPI toolRentalOpenAPI() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Tool Rental Service API")
-                        .description("Complete CRUD API for Tool Rental Service CMS/ERP System")
+                        .title("AssetSphere - Simple Skeleton API")
+                        .description("Simplified REST API for inventory and asset management system")
                         .version("1.0.0")
                         .contact(new Contact()
-                                .name("Tool Rental Team")
-                                .email("admin@toolrental.com"))
+                                .name("AssetSphere Team")
+                                .email("admin@assetsphere.com"))
                         .license(new License()
                                 .name("MIT License")
                                 .url("https://opensource.org/licenses/MIT")))
@@ -31,26 +31,23 @@ public class OpenApiConfig {
                                 .url("http://localhost:8080")
                                 .description("Development Server"),
                         new Server()
-                                .url("https://api.toolrental.com")
+                                .url("https://api.assetsphere.com")
                                 .description("Production Server")))
                 .tags(List.of(
                         new Tag()
-                                .name("ACL - Roles")
-                                .description("Access Control List - Role Management"),
-                        new Tag()
-                                .name("ACL - Resources")
-                                .description("Access Control List - Resource Management"),
-                        new Tag()
-                                .name("ACL - Privileges")
-                                .description("Access Control List - Privilege Management"),
-                        new Tag()
-                                .name("Workers")
-                                .description("Employee Management Operations"),
-                        new Tag()
-                                .name("Logs")
-                                .description("System Logs and Audit Trail (Read-only)"),
-                        new Tag()
                                 .name("Health")
-                                .description("Application Health Checks")));
+                                .description("Application health check endpoint"),
+                        new Tag()
+                                .name("Authentication")
+                                .description("User authentication endpoints (login/logout)"),
+                        new Tag()
+                                .name("Users")
+                                .description("User management endpoints (CRUD operations)"),
+                        new Tag()
+                                .name("Categories")
+                                .description("Item category management endpoints"),
+                        new Tag()
+                                .name("Items")
+                                .description("Inventory item management endpoints")));
     }
 }

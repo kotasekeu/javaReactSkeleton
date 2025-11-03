@@ -42,14 +42,16 @@ public interface ItemRepository extends JpaRepository<Item, Integer> {
      * @param pageable pagination information
      * @return Page of items in the specified category
      */
-    Page<Item> findByCategoryIdOrderByName(Integer categoryId, Pageable pageable);
+    @Query("SELECT i FROM Item i WHERE i.category.categoryId = :categoryId ORDER BY i.name")
+    Page<Item> findByCategoryIdOrderByName(@Param("categoryId") Integer categoryId, Pageable pageable);
 
     /**
      * Find items by category as a list
      * @param categoryId the category ID
      * @return List of items in the specified category
      */
-    List<Item> findByCategoryIdOrderByName(Integer categoryId);
+    @Query("SELECT i FROM Item i WHERE i.category.categoryId = :categoryId ORDER BY i.name")
+    List<Item> findByCategoryIdOrderByName(@Param("categoryId") Integer categoryId);
 
     /**
      * Find items with positive stock quantity

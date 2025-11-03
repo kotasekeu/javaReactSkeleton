@@ -1,7 +1,7 @@
 services:
   mysql:
     image: mysql:8.0
-    container_name: asset-sphere-mysql
+    container_name: skeleton-mysql
     restart: unless-stopped
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci
     environment:
@@ -10,11 +10,11 @@ services:
       MYSQL_USER: tooluser
       MYSQL_PASSWORD: toolpassword
     volumes:
-      - asset_sphere_mysql_data:/var/lib/mysql
+      - skeleton_mysql_data:/var/lib/mysql
     ports:
       - "3306:3306"
     networks:
-      - asset-sphere-network
+      - skeleton-network
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       timeout: 20s
@@ -24,7 +24,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: asset-sphere-api
+    container_name: skeleton-api
     restart: unless-stopped
     environment:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/asset_sphere?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true
@@ -39,13 +39,13 @@ services:
       mysql:
         condition: service_healthy
     networks:
-      - asset-sphere-network
+      - skeleton-network
 
   customer:
     build:
       context: ./customer-frontend
       dockerfile: Dockerfile
-    container_name: asset-sphere-customer
+    container_name: skeleton-customer
     restart: unless-stopped
     environment:
       VITE_API_BASE_URL: http://localhost:8080
@@ -54,13 +54,13 @@ services:
     depends_on:
       - api
     networks:
-      - asset-sphere-network
+      - skeleton-network
 
   admin:
     build:
       context: ./admin-frontend
       dockerfile: Dockerfile
-    container_name: asset-sphere-admin
+    container_name: skeleton-admin
     restart: unless-stopped
     environment:
       VITE_API_BASE_URL: http://localhost:8080
@@ -69,11 +69,11 @@ services:
     depends_on:
       - api
     networks:
-      - asset-sphere-network
+      - skeleton-network
 
   adminer:
     image: adminer:4.8.1
-    container_name: asset-sphere-adminer
+    container_name: skeleton-adminer
     restart: unless-stopped
     environment:
       ADMINER_DEFAULT_SERVER: mysql
@@ -85,12 +85,13 @@ services:
       mysql:
         condition: service_healthy
     networks:
-      - asset-sphere-network
+      - skeleton-network
 
 volumes:
-  asset_sphere_mysql_data:
+  skeleton_mysql_data:
+    name: skeleton_mysql_data
 
 networks:
-  asset-sphere-network:
-    name: asset-sphere-network
+  skeleton-network:
+    name: skeleton-network
     driver: bridge

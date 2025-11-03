@@ -137,3 +137,4 @@ ehthumbs.db
 *.bak
 *.swp
 *~.nib
+/mysql-data/*

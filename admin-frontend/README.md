@@ -1,286 +1,255 @@
-# Admin Frontend - AssetSphere ERP
+# Admin Frontend - Dashboard (React)
 
-The Admin Frontend is a comprehensive React-based ERP (Enterprise Resource Planning) dashboard for managing assets, inventory, users, and categories. Only authenticated admin and editor users can access this interface.
+React dashboard at http://localhost:3001. Login: `admin` / `admin123`.
 
-## Features
+Tech: React 19 + TypeScript + Material-UI. Calls backend API at http://localhost:8080.
 
-### Authentication
-- **Login System**: Email/username and password-based authentication
-- **Session Management**: User information stored in localStorage
-- **Automatic Redirects**: Unauthenticated users are redirected to login page
-- **Logout**: Clear session and return to login screen
-
-### Dashboard
-- **Statistics Overview**: Quick stats showing total items, in-stock items, total categories, and total users
-- **Navigation Menu**: Sidebar menu for quick access to all sections
-- **User Info**: Displays current logged-in user and their role (ADMIN/EDITOR)
-
-### Items Management
-- **List Items**: View all items in paginated table with search and category filtering
-- **Create Items**: Add new inventory items with name, description, price, stock quantity, and category
-- **Edit Items**: Update item details
-- **View Details**: Read-only detail view of individual items
-- **Delete Items**: Remove items from inventory (ADMIN users only)
-- **Search & Filter**: Find items by name, filter by category
-- **Pagination**: Configurable page sizes (5, 10, 25, 50 items per page)
-
-### Categories Management
-- **List Categories**: View all categories with search functionality
-- **Create Categories**: Add new categories with name and description
-- **Edit Categories**: Update category details
-- **View Details**: Read-only detail view of categories
-- **Delete Categories**: Remove categories (ADMIN users only)
-- **Pagination**: Standard pagination for large category lists
-
-### Users Management
-- **List Users**: View all system users with search and type filtering
-- **Create Users**: Add new admin or editor users with email and password
-- **Edit Users**: Update user profile and password
-- **View Details**: Read-only user information view
-- **Delete Users**: Remove user accounts (ADMIN users only)
-- **Filters**: Search by username, filter by user type (ADMIN/EDITOR)
-
-## Role-Based Access Control
-
-### ADMIN Users
-- Full access to all features
-- Can delete items, categories, and users
-- Can create and edit all entity types
-- Can manage other users
-
-### EDITOR Users
-- Read-only access to dashboards and lists
-- Can create new items, categories, and users
-- **Cannot delete** any entities
-- Delete buttons are hidden from UI
-
-## Technical Stack
-
-- **Framework**: React 19 with TypeScript
-- **UI Library**: Material-UI (MUI) v5
-- **Styling**: MUI System (sx prop)
-- **Routing**: React Router v6
-- **Icons**: MUI Icons
-- **Build Tool**: Vite
-- **Package Manager**: npm
-- **State Management**: React hooks (useState, useEffect)
-- **HTTP Client**: Fetch API
-
-## Project Structure
-
-```
-admin-frontend/
-├── src/
-│   ├── App.tsx              # Main routing configuration
-│   ├── AuthContext.tsx      # Authentication context and hooks
-│   ├── pages/
-│   │   ├── Login.tsx        # Login page
-│   │   ├── Dashboard.tsx    # Dashboard with statistics
-│   │   ├── Items.tsx        # Items list view
-│   │   ├── ItemDetail.tsx   # Item read-only view
-│   │   ├── ItemEdit.tsx     # Item create/edit form
-│   │   ├── Categories.tsx   # Categories list view
-│   │   ├── CategoryDetail.tsx # Category read-only view
-│   │   ├── CategoryEdit.tsx # Category create/edit form
-│   │   ├── Users.tsx        # Users list view
-│   │   ├── UserDetail.tsx   # User read-only view
-│   │   └── UserEdit.tsx     # User create/edit form
-│   ├── main.tsx             # Application entry point
-│   ├── App.css              # Global styles
-│   └── index.css            # Base styles
-├── public/                  # Static assets
-├── package.json             # Dependencies
-├── vite.config.ts          # Vite configuration
-└── tsconfig.json           # TypeScript configuration
-```
-
-## Getting Started
-
-### Prerequisites
-- Node.js 18+ and npm
-- Backend API running on localhost:8080 (or configured via VITE_API_BASE_URL)
-- Docker Compose (for full stack setup)
-
-### Installation
+## Quick Start
 
 ```bash
-# Install dependencies
+# Docker (from project root)
+docker-compose up -d
+# Admin at http://localhost:3001
+
+# Local development
+cd admin-frontend
 npm install
-
-# Start development server
 npm run dev
-
-# Build for production
-npm run build
-
-# Preview production build
-npm run preview
+# Admin at http://localhost:3001
 ```
 
-### Environment Configuration
+## File Structure
 
-Create a `.env` file in the admin-frontend directory:
+```
+src/
+├── App.tsx              ← Main router, page layout
+├── AuthContext.tsx      ← Login/logout, current user
+├── pages/
+│   ├── Login.tsx        ← Login form
+│   ├── Dashboard.tsx    ← Home page, stats
+│   ├── Items.tsx        ← Item list
+│   ├── ItemEdit.tsx     ← Create/edit item form
+│   ├── ItemDetail.tsx   ← View one item
+│   ├── Categories.tsx   ← Category list
+│   ├── CategoryEdit.tsx ← Create/edit category
+│   ├── [Users pages]    ← Same pattern for users
+└── App.css              ← All styles
+```
 
-```env
+## What to Edit for Common Tasks
+
+### Change Login UI / Add Field to Login Form
+Edit: `pages/Login.tsx`
+- Form fields defined here
+- API call to `/api/auth/login`
+- Styling inline
+
+### Change Dashboard Stats / Add New Stat Card
+Edit: `pages/Dashboard.tsx`
+- Fetch data from API
+- Display stats cards using Material-UI
+- Example: Add "total revenue" stat
+
+### Create New Page (e.g., Reports)
+1. Create `pages/Reports.tsx`
+2. Add route in `App.tsx`:
+```typescript
+<Route path="/reports" element={<Reports />} />
+```
+3. Add link in sidebar navigation
+
+### Change Design / Colors / Styling
+Edit: `App.css` or use inline `sx={{}}` in Material-UI components
+
+### Add New Form Field to Item Create Form
+Edit: `pages/ItemEdit.tsx`
+1. Add input field to form
+2. Update state variable to include new field
+3. Add field to POST/PUT API request
+
+### Check if User is Logged In
+In any component:
+```typescript
+import { useAuth } from '../AuthContext';
+
+function MyComponent() {
+    const { user, isLoading } = useAuth();
+
+    if (!user) {
+        // Not logged in
+    }
+
+    if (user.userType === 'ADMIN') {
+        // User is admin
+    }
+}
+```
+
+### Conditionally Show/Hide Delete Button Based on User Role
+Already implemented in list pages. Example from `pages/Items.tsx`:
+```typescript
+{user?.userType === 'ADMIN' && (
+    <button onClick={() => handleDelete(item.itemId)}>Delete</button>
+)}
+```
+
+### Call API from Component
+```typescript
+// Basic GET
+const response = await fetch(`http://localhost:8080/api/items`);
+const data = await response.json();
+
+// POST with user type header
+const response = await fetch(`http://localhost:8080/api/items`, {
+    method: 'POST',
+    headers: {
+        'Content-Type': 'application/json',
+        'X-User-Type': user.userType  // ADMIN or EDITOR
+    },
+    body: JSON.stringify(formData)
+});
+
+// DELETE (requires ADMIN)
+const response = await fetch(`http://localhost:8080/api/items/1`, {
+    method: 'DELETE',
+    headers: {
+        'X-User-Type': user.userType
+    }
+});
+```
+
+### Change API Base URL
+Edit: `.env` file in admin-frontend root
+```
 VITE_API_BASE_URL=http://localhost:8080
 ```
 
-Or set via docker-compose environment variable.
+Or set in `docker-compose.yml` environment variables
 
-## Default Credentials
+## Special Files
 
-```
-Username: admin
-Password: admin123
-User Type: ADMIN
-```
+### `vite.config.ts`
+Build tool config. Usually don't touch.
 
-## Key Components
+### `eslint.config.js`
+Code quality rules. Change if you want different linting.
 
-### Authentication Flow
-1. User enters credentials on Login page
-2. POST request to `/api/auth/login` with username and password
-3. On success, user object stored in localStorage
-4. App checks localStorage on mount, redirects if not authenticated
-5. All subsequent API requests include user information in headers
+### `tsconfig.json`
+TypeScript config. Usually don't touch.
 
-### Authorization
-- **Client-side**: Delete buttons conditionally rendered based on `user.userType`
-- **Server-side**: All DELETE requests require `X-User-Type: ADMIN` header
-- **Response**: Returns 403 Forbidden if non-ADMIN user attempts delete
+### `package.json`
+List of dependencies (npm libraries).
+- Includes React, TypeScript, Material-UI, etc.
+- If you need new library: `npm install library-name`
+- Then `npm run build` to rebuild
 
-### API Integration
-- Base URL: `http://localhost:8080` (or from environment)
-- All endpoints follow RESTful patterns
-- Responses wrapped in `ApiResponse` object with success/error messages
-- Pagination uses `page` and `size` query parameters (0-indexed pages)
+## Routing & Protected Pages
 
-### Forms & Validation
-- Client-side validation before submission
-- Server-side validation provides detailed error messages
-- Password requirements: minimum 6 characters
-- Email fields validated on input
-- Required fields enforced before API calls
+Current structure in `App.tsx`:
+- Public: Login page
+- Protected: All dashboard pages (redirect to login if not authenticated)
 
-## Pages Overview
-
-### Login Page (`/`)
-- Pre-filled demo credentials for testing
-- Remember-me functionality via localStorage
-- Error messages for failed login attempts
-- Redirect to dashboard on success
-
-### Dashboard (`/dashboard`)
-- Statistics cards showing key metrics
-- Sidebar navigation to all management sections
-- Protected route - redirects to login if not authenticated
-
-### Items Pages
-- `/items` - List all items with search, filter, and pagination
-- `/items/new` - Create new item form
-- `/items/:id` - View item details (read-only)
-- `/items/:id/edit` - Edit item form
-
-### Categories Pages
-- `/categories` - List all categories with search and pagination
-- `/categories/new` - Create new category form
-- `/categories/:id` - View category details (read-only)
-- `/categories/:id/edit` - Edit category form
-
-### Users Pages
-- `/users` - List all users with search, type filter, and pagination
-- `/users/new` - Create new user form
-- `/users/:id` - View user details (read-only)
-- `/users/:id/edit` - Edit user form
-
-## API Endpoints Used
-
-### Authentication
-- `POST /api/auth/login` - User login
-- `POST /api/auth/logout` - User logout
-
-### Items
-- `GET /api/items?page=0&size=10` - List items (paginated)
-- `GET /api/items/search?search=term&page=0&size=10` - Search items
-- `GET /api/items/by-category/:categoryId?page=0&size=10` - Filter by category
-- `GET /api/items/:id` - Get single item
-- `POST /api/items` - Create item
-- `PUT /api/items/:id` - Update item
-- `DELETE /api/items/:id` - Delete item (ADMIN only)
-
-### Categories
-- `GET /api/categories?page=0&size=10` - List categories
-- `GET /api/categories/search?search=term&page=0&size=10` - Search categories
-- `GET /api/categories/:id` - Get single category
-- `POST /api/categories` - Create category
-- `PUT /api/categories/:id` - Update category
-- `DELETE /api/categories/:id` - Delete category (ADMIN only)
-
-### Users
-- `GET /api/users?page=0&size=10` - List users
-- `GET /api/users/search?search=term&page=0&size=10` - Search users
-- `GET /api/users/by-type/:type?page=0&size=10` - Filter by user type
-- `GET /api/users/:id` - Get single user
-- `POST /api/users` - Create user
-- `PUT /api/users/:id` - Update user
-- `DELETE /api/users/:id` - Delete user (ADMIN only)
-
-## Development
-
-### Running Tests
-```bash
-npm run test
+To add new protected page:
+```typescript
+<Route path="/new-page" element={<ProtectedRoute><NewPage /></ProtectedRoute>} />
 ```
 
-### Code Quality
-- TypeScript for type safety
-- ESLint configuration available
-- Prettier for code formatting
+## How Data Flows
 
-### Hot Module Reloading
-Changes to source files automatically reload in the browser during development.
+1. Component loads → calls API
+2. API returns data → stored in React state
+3. User changes form → state updates
+4. User saves → POST/PUT to API
+5. API returns success/error → show message
+6. Reload data from API
 
-## Security Notes
+Example from Items list:
+```typescript
+// Load items on page load
+useEffect(() => {
+    fetch(`http://localhost:8080/api/items?page=${page}&size=10`)
+        .then(r => r.json())
+        .then(data => setItems(data.data.content))
+}, [page]);  // Reload when page changes
 
-- Passwords are BCrypt hashed on the backend
-- Session stored in localStorage (suitable for development; use secure cookies for production)
-- CORS configured to allow requests from frontend origins
-- All delete operations protected by role-based authorization
-- X-User-Type header used for authorization enforcement
-- Password minimum length: 6 characters
+// User clicks delete
+const handleDelete = async (id) => {
+    const response = await fetch(`http://localhost:8080/api/items/${id}`, {
+        method: 'DELETE',
+        headers: { 'X-User-Type': user.userType }
+    });
+    if (response.ok) {
+        setItems(items.filter(i => i.itemId !== id));  // Remove from list
+    }
+};
+```
 
-## Troubleshooting
+## Common Changes
 
-### Login not working
-- Verify backend API is running on localhost:8080
-- Check browser console for error messages
-- Ensure credentials match those in database
+**Add new filter to Items list:**
+- Add state variable: `const [search, setSearch] = useState('')`
+- Add filter to API call: `...&search=${search}`
+- Add input field in JSX
 
-### Delete button not appearing
-- Verify you're logged in as ADMIN user
-- Check user.userType in localStorage browser dev tools
+**Add field to Item form:**
+- Add to state: `const [formData, setFormData] = useState({ ...existing, newField: '' })`
+- Add input: `<input value={formData.newField} onChange={...} />`
+- Include in POST body
 
-### API connectivity issues
-- Check VITE_API_BASE_URL environment variable
-- Verify backend is running: `curl http://localhost:8080/swagger-ui/`
-- Check browser console for CORS errors
+**Change table columns in Item list:**
+- Edit `pages/Items.tsx`
+- Add/remove `<th>` and `<td>` elements
+- Or if using Material-UI Table: add/remove TableCell components
 
-### Form submission fails
-- Review error message displayed in UI
-- Check browser Network tab to see API response
-- Verify all required fields are filled
+**Add new API call:**
+- Write fetch() call with correct URL, method, headers
+- Handle response (success/error)
+- Update state to show result
 
-## Future Enhancements
+## Debug Tips
 
-- User profile management (change password)
-- Bulk operations (delete multiple items)
-- Export data (CSV, PDF)
-- Advanced filtering and sorting
-- Real-time notifications
-- Audit logs viewer
-- Dark mode support
-- Two-factor authentication
+**See API responses:**
+- Open browser DevTools → Network tab
+- Make request, click on it, see Response
 
-## License
+**Check current user:**
+- Open DevTools → Console
+- Type: `localStorage.getItem('user')`
+- Shows logged-in user info
 
-Part of the AssetSphere project.
+**See React state:**
+- Install React DevTools browser extension
+- Inspect component, see state in DevTools
+
+**API not responding:**
+- Verify backend running: `curl http://localhost:8080/swagger-ui/`
+- Check browser Network tab for 404/500 errors
+- Check backend logs: `docker-compose logs backend`
+
+**Changes not showing:**
+- Save file → Vite reloads automatically
+- If not, clear browser cache (Ctrl+Shift+Delete)
+- Hard refresh (Ctrl+F5)
+
+## Environment Variables
+
+`.env` file in admin-frontend:
+```
+VITE_API_BASE_URL=http://localhost:8080
+```
+
+Used in code as:
+```typescript
+const apiUrl = import.meta.env.VITE_API_BASE_URL;
+```
+
+## Page Roles
+
+| Page | Who Can View | Who Can Delete |
+|------|--------------|--------|
+| Login | Everyone | N/A |
+| Dashboard | ADMIN + EDITOR | N/A |
+| Items, Categories, Users | ADMIN + EDITOR | ADMIN only |
+
+Frontend hides delete buttons for EDITOR.
+Backend rejects DELETE from EDITOR anyway (double protection).

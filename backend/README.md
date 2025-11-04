@@ -1,285 +1,266 @@
-# Backend - REST API Server
+# Backend - REST API (Spring Boot)
 
-This is the backend server that powers the AssetSphere application. It handles all data operations and provides an API for the frontend applications to communicate with.
-
-## What Does This Do?
-
-The backend is a web server that:
-- **Stores data** in MySQL database
-- **Provides API endpoints** for frontends to get/create/update/delete data
-- **Handles authentication** - checks if users are logged in
-- **Checks permissions** - ensures ADMIN users can delete, EDITOR users cannot
-- **Validates data** - makes sure prices are positive, passwords are strong, etc.
+Java REST API built with Spring Boot 3.1.5. Runs on port 8080. All endpoints documented at http://localhost:8080/swagger-ui/ after startup.
 
 ## Quick Start
 
-### Using Docker Compose (Recommended)
 ```bash
+# Docker (from project root)
 docker-compose up -d
-# Backend runs at http://localhost:8080
-```
+# Backend at http://localhost:8080
 
-### Local Development
-```bash
+# Local development
 cd backend
 ./mvnw spring-boot:run
-# Backend runs at http://localhost:8080
+# Backend at http://localhost:8080
 ```
 
-## Testing the API
+Database is created automatically from Java entity files. Tables: users, categories, items.
 
-Open http://localhost:8080/swagger-ui/ in your browser.
-
-This shows **all available endpoints** with examples. You can test endpoints directly from the browser.
-
-## Project Structure
+## File Structure & Where to Change Things
 
 ```
-backend/
-├── src/main/java/com/toolrental/
-│   ├── controller/              # API endpoints (what frontends call)
-│   ├── service/                 # Business logic (how things work)
-│   ├── entity/                  # Database tables (what data looks like)
-│   ├── repository/              # Database queries (auto-generated)
-│   ├── dto/                     # API response format (what to send back)
-│   ├── config/                  # Settings & security
-│   ├── exception/               # Error handling
-│   └── ToolRentalApplication.java
-├── src/main/resources/
-│   └── application.properties   # Database & server settings
-├── pom.xml                      # Dependencies (libraries)
-└── README.md
+backend/src/main/java/com/toolrental/
+├── entity/              ← Database table definitions
+├── controller/          ← API endpoints (/api/users, /api/items, etc.)
+├── service/             ← Business logic & validation
+├── repository/          ← Database queries (auto-generated, rarely touch)
+├── dto/                 ← What API returns to frontend
+├── config/              ← Security & app settings
+└── exception/           ← Error handling
 ```
 
-## Project Files Explained
+## What's This File For? (And When to Edit)
 
-### Key Folders
+### `entity/User.java`, `entity/Item.java`, `entity/Category.java`
+**Purpose:** Defines database table structure.
+- Each field = column in database
+- Database tables created automatically from these files
 
-#### `entity/` - Database Tables
-**What:** Defines what data looks like in the database
-**Example:** `User.java` defines that users have username, email, password
+**When to edit:** Add new column to database
+- Example: Add "phone" field to User
+  - Edit `entity/User.java`: add `private String phone;`
+  - Restart backend
+  - Database updates automatically
 
-**When to edit:** When you need to add a new field to the database (like "phone number" to users)
+### `controller/UserController.java`, `controller/ItemController.java`
+**Purpose:** HTTP endpoints that frontend calls
+- Example: `GET /api/items` is defined here
+- The `@GetMapping`, `@PostMapping`, `@DeleteMapping` annotations define the URL paths
 
-#### `controller/` - API Endpoints
-**What:** Defines the API endpoints (URLs) that frontends call
-**Example:** `ItemController.java` defines `/api/items` endpoints
+**When to edit:**
+- Add new API endpoint
+- Change what parameters an endpoint accepts
+- Change response format (but usually change DTO instead)
 
-**When to edit:** When you need to add a new API endpoint or change an existing one
-
-#### `service/` - Business Logic
-**What:** Contains the actual logic for operations
-**Example:** `ItemService.java` has logic for "add new item", "search items", etc.
-
-**When to edit:** When you need to change how operations work (like validation rules)
-
-#### `repository/` - Database Queries
-**What:** Interfaces that automatically fetch/save data from database
-**Note:** You usually don't edit these - Spring Data JPA generates database queries automatically
-
-#### `dto/` - Data Format
-**What:** Defines the format of data sent to/from the API
-**Example:** `ItemDto.java` says the API returns items with: id, name, price, category, stock
-**Important:** This controls what data the frontend receives
-
-**When to edit:** When you change what fields the frontend needs (add/remove columns)
-
-#### `config/` - Settings
-**What:** Configures security, database connection, API documentation
-**Note:** Usually don't need to edit unless changing security or database settings
-
-#### `pom.xml` - Dependencies
-**What:** List of all libraries/tools the project uses
-**Example:** Includes Spring Boot, MySQL driver, validation libraries
-
-**When to edit:** When you need to add a new library (rare)
-
-### Configuration Files
-
-#### `application.properties`
-**What:** Settings for the application
-**Key settings:**
-- Database connection URL
-- Database username/password
-- Which port to run on (8080)
-- Logging level
-
-**When to edit:** When you change database, passwords, or port
-
-#### `src/main/resources/`
-**What:** Static files and configs
-**Contains:** `application.properties`
-
-## API Endpoints
-
-**Base URL:** `http://localhost:8080`
-
-### Login
-```bash
-POST /api/auth/login
-{
-  "username": "admin",
-  "password": "admin123"
+**Example:** Add new endpoint to get all items in stock
+```java
+@GetMapping("/in-stock")
+public ResponseEntity<ApiResponse<Page<ItemDto>>> getInStockItems(...) {
+    // Your code here
 }
 ```
 
-### Users
-- `GET /api/users` - List all users
-- `POST /api/users` - Create user (ADMIN only)
-- `GET /api/users/{id}` - Get one user
-- `PUT /api/users/{id}` - Update user (ADMIN only)
-- `DELETE /api/users/{id}` - Delete user (ADMIN only)
+### `service/UserService.java`, `service/ItemService.java`
+**Purpose:** Business logic and validation
+- Where you check "is password strong enough?"
+- Where you validate "is price positive?"
+- Where you implement "delete user only if ADMIN"
 
-### Categories
-- `GET /api/categories` - List all categories
-- `POST /api/categories` - Create category (EDITOR+)
-- `GET /api/categories/{id}` - Get one category
-- `PUT /api/categories/{id}` - Update category (EDITOR+)
-- `DELETE /api/categories/{id}` - Delete category (ADMIN only)
+**When to edit:** Change how something works
+- Example: Change password validation from 6 to 8 characters
+- Example: Add check "prevent deleting last admin user"
+- Example: Add search functionality
 
-### Items
-- `GET /api/items` - List all items
-- `POST /api/items` - Create item (EDITOR+)
-- `GET /api/items/{id}` - Get one item
-- `PUT /api/items/{id}` - Update item (EDITOR+)
-- `DELETE /api/items/{id}` - Delete item (ADMIN only)
-- `GET /api/items/search` - Search items
+### `dto/UserDto.java`, `dto/ItemDto.java`
+**Purpose:** What the API sends to frontend
+- Frontend doesn't see Entity directly
+- Frontend sees DTO (filtered/formatted version)
+- If frontend needs new field, add it to DTO first
 
-**Complete API docs:** http://localhost:8080/swagger-ui/
+**When to edit:** Frontend needs new field in response
+- Example: Frontend wants `userName` but Entity is `username`
+- Add field to DTO with correct name
+- Map it in service layer
 
-## Common Changes
+### `config/SecurityConfig.java`, `config/CorsConfig.java`
+**Purpose:** App settings - who can access what, CORS rules, etc.
 
-### Add a New Field to Users
-1. Edit: `entity/User.java` - add the field
-2. Edit: `dto/UserDto.java` - include it in API responses
-3. Restart backend
-4. Database table updates automatically
+**When to edit:**
+- Change which frontend URLs can call API (CORS)
+- Change authentication/authorization rules
+- Change which endpoints need ADMIN vs EDITOR
 
-Example: Add "phone" field
+### `repository/UserRepository.java`, `repository/ItemRepository.java`
+**Purpose:** Database queries (auto-generated by Spring)
+- Don't usually edit - Spring Data JPA creates queries automatically
+- Custom queries can be added here if needed
+
+**When to edit:** Very rarely - only if you need complex custom database queries
+
+## Special Files at Root
+
+### `mvnw` (Maven Wrapper)
+Like npm - runs build and starts the app.
+```bash
+./mvnw spring-boot:run       # Start backend
+./mvnw clean package         # Build for production
+```
+
+### `pom.xml`
+List of Java libraries (like `package.json` for Java).
+- Contains Spring Boot, MySQL driver, validation libraries, etc.
+
+**When to edit:** When you need a new Java library
+- Example: Add logging library, JSON parser, email library
+- Add new `<dependency>` block with library info
+- Run `./mvnw clean install` to download it
+
+### `src/main/resources/application.properties`
+App configuration file (database URL, port, logging level, etc.)
+
+**When to edit:**
+- Change database password/username
+- Change port (default 8080)
+- Change database name or host
+- Toggle features on/off
+
+## Authentication & Authorization
+
+### How to Check if User is Logged In
+
+In `controller/` methods, inject `@AuthenticationPrincipal`:
 ```java
-// In User.java
-private String phone;
+@PostMapping
+public ResponseEntity<ApiResponse<ItemDto>> create(
+    @RequestBody ItemDto dto,
+    @AuthenticationPrincipal UserDetails userDetails) {
 
-// In UserDto.java
-private String phone;
+    String username = userDetails.getUsername();  // Currently logged in user
+    // Your code
+}
 ```
 
-### Add a New API Endpoint
-1. Edit: `controller/ItemController.java` - add the endpoint method
-2. Restart backend
-3. Endpoint appears in Swagger UI at http://localhost:8080/swagger-ui/
+### How to Check if User is ADMIN or EDITOR
 
-### Change Validation Rules
-1. Edit: `service/ItemService.java` - modify validation logic
-2. Restart backend
+In `service/` layer:
+```java
+public void deleteItem(Long id, String userType) {
+    if (!"ADMIN".equals(userType)) {
+        throw new UnauthorizedException("Only ADMIN can delete");
+    }
+    // Delete the item
+}
+```
 
-### Change Database Settings
-1. Edit: `application.properties`
-2. Update URL, username, password as needed
-3. Restart backend
+In `controller/`, receive the header and pass to service:
+```java
+@DeleteMapping("/{id}")
+public ResponseEntity<ApiResponse<Void>> delete(
+    @PathVariable Long id,
+    @RequestHeader(value = "X-User-Type", required = false) String userType) {
 
-## Common Issues
+    itemService.deleteItem(id, userType);
+    return ResponseEntity.ok(new ApiResponse<>(true, "Deleted"));
+}
+```
 
-### "Cannot connect to database"
-Check `application.properties`:
-- Is `spring.datasource.url` correct?
-- Are username/password correct?
-- Is MySQL running?
+## Creating New API Endpoint (Step by Step)
 
-### "Port 8080 already in use"
+### Goal: Create `GET /api/items/by-price?minPrice=10&maxPrice=100`
+
+1. **Add method to controller** (`controller/ItemController.java`):
+```java
+@GetMapping("/by-price")
+public ResponseEntity<ApiResponse<Page<ItemDto>>> getByPrice(
+    @RequestParam Double minPrice,
+    @RequestParam Double maxPrice,
+    @RequestParam(defaultValue = "0") int page,
+    @RequestParam(defaultValue = "10") int size) {
+
+    Page<ItemDto> items = itemService.findByPrice(minPrice, maxPrice, page, size);
+    return ResponseEntity.ok(new ApiResponse<>(true, "Success", items));
+}
+```
+
+2. **Add method to service** (`service/ItemService.java`):
+```java
+public Page<ItemDto> findByPrice(Double minPrice, Double maxPrice, int page, int size) {
+    Pageable pageable = PageRequest.of(page, size);
+    return itemRepository.findByPriceBetween(minPrice, maxPrice, pageable)
+        .map(this::convertToDto);
+}
+```
+
+3. **Add query to repository** (`repository/ItemRepository.java`):
+```java
+Page<Item> findByPriceBetween(Double minPrice, Double maxPrice, Pageable pageable);
+```
+
+4. **Restart backend**
+5. **Test at** http://localhost:8080/swagger-ui/
+
+## Frontend Calling API
+
+Frontend needs to send header with user type for protected endpoints:
+```javascript
+// Example: delete item (requires ADMIN)
+fetch('http://localhost:8080/api/items/1', {
+  method: 'DELETE',
+  headers: {
+    'X-User-Type': 'ADMIN'  // Must be ADMIN for delete
+  }
+})
+```
+
+## Testing
+
+Test all endpoints at: http://localhost:8080/swagger-ui/
+- Try each endpoint
+- See request/response format
+- See error messages if something fails
+
+## Common Tweaks
+
+**Change password validation length:**
+- Edit `service/UserService.java`
+- Find password validation logic
+- Change minimum length
+
+**Add new role (currently ADMIN/EDITOR):**
+- Edit `entity/User.java` - change userType field
+- Edit `config/SecurityConfig.java` - add role
+- Add checks in services/controllers
+
+**Add new database field:**
+- Edit entity file (e.g., `entity/Item.java`)
+- Add to DTO (`dto/ItemDto.java`)
+- Add mapping in service
+- Restart - database updates automatically
+
+**Change CORS (which frontends can call API):**
+- Edit `config/CorsConfig.java`
+- Update allowed origins
+
+## Debug Tips
+
+**See what's happening:**
 ```bash
-# Find what's using port 8080
-lsof -ti:8080 | xargs kill -9
-
-# Or use a different port in application.properties
-server.port=8081
+docker-compose logs backend -f        # Watch logs in real-time
 ```
 
-### API endpoint not working
-- Check http://localhost:8080/swagger-ui/ - is it listed there?
-- Check browser console for error messages
-- Check backend logs: `docker-compose logs backend`
-
-### Changes not taking effect
-Backend needs to restart after code changes:
+**Database is wrong:**
 ```bash
-# If using Docker
-docker-compose restart backend
-
-# If running locally
-Stop backend (Ctrl+C) and restart: ./mvnw spring-boot:run
+docker-compose exec mysql mysql -u tooluser -p assetsphere
+# Then: SELECT * FROM users;
 ```
 
-## Debugging
+**Endpoint not working:**
+1. Check http://localhost:8080/swagger-ui/ - is it listed?
+2. Check backend logs: `docker-compose logs backend`
+3. Check the method signature in controller - missing `@PathVariable`?
 
-### View Backend Logs
-```bash
-docker-compose logs backend -f
-```
-
-### Test Endpoints with curl
-```bash
-# Login
-curl -X POST http://localhost:8080/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"admin123"}'
-
-# List items
-curl http://localhost:8080/api/items
-
-# Create item
-curl -X POST http://localhost:8080/api/items \
-  -H "Content-Type: application/json" \
-  -H "X-User-Type: EDITOR" \
-  -d '{
-    "name":"New Item",
-    "price":29.99,
-    "stockQuantity":5,
-    "category":{"categoryId":1}
-  }'
-```
-
-## How It All Works Together
-
-1. **Frontend** sends request to `/api/items`
-2. **Controller** receives request → calls service
-3. **Service** does validation and business logic
-4. **Repository** automatically fetches from database
-5. **Entity** (database table) provides the data
-6. **DTO** formats data for frontend response
-7. **Frontend** receives and displays data
-
-## File Reference
-
-| File | Purpose | Edit When |
-|------|---------|-----------|
-| `entity/*.java` | Database tables | Add/remove database fields |
-| `controller/*.java` | API endpoints | Add/change API routes |
-| `service/*.java` | Business logic | Change validation or logic |
-| `repository/*.java` | Database queries | Rarely - auto-generated |
-| `dto/*.java` | API response format | Add/remove fields in responses |
-| `config/*.java` | Settings & security | Rarely |
-| `application.properties` | Configuration | Database, port, settings |
-| `pom.xml` | Dependencies | Add libraries |
-
-## Resources
-
-- **API Testing:** http://localhost:8080/swagger-ui/
-- **Complete API Reference:** [docs/API_INTEGRATION.md](../docs/API_INTEGRATION.md)
-- **Development Setup:** [docs/DEVELOPMENT_SETUP.md](../docs/DEVELOPMENT_SETUP.md)
-- **Deployment:** [docs/DEPLOYMENT.md](../docs/DEPLOYMENT.md)
-
-## Next Steps
-
-1. Start backend with `docker-compose up -d`
-2. Open http://localhost:8080/swagger-ui/
-3. Test some endpoints
-4. Read the code in `controller/` to understand how endpoints work
-5. Make your first change - try adding a new field to an entity
-
----
-
-For non-technical questions like "why do we have DTOs?", just know:
-- **Entities** = what's in the database
-- **DTOs** = what we send to frontends (sometimes different)
-- This separation keeps internal database structure separate from API format
+**Changes not taking effect:**
+- Backend must restart after code changes
+- If running locally: stop and run `./mvnw spring-boot:run` again
+- If Docker: `docker-compose restart backend`

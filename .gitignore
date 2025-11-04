@@ -138,3 +138,6 @@ ehthumbs.db
 *.swp
 *~.nib
 /mysql-data/*
+
+# Claude Code generated files (session summaries, reports, etc)
+/var/

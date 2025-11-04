@@ -29,6 +29,7 @@ import {
 import LogoutIcon from '@mui/icons-material/Logout';
 import EditIcon from '@mui/icons-material/Edit';
 import VisibilityIcon from '@mui/icons-material/Visibility';
+import DeleteIcon from '@mui/icons-material/Delete';
 import { useNavigate } from 'react-router-dom';
 
 interface User {
@@ -109,6 +110,32 @@ const Users: React.FC<UsersPageProps> = ({ onLogout }) => {
   const handleUserTypeChange = (e: any) => {
     setSelectedUserType(e.target.value);
     setPage(0);
+  };
+
+  const handleDeleteUser = async (userId: number) => {
+    if (!window.confirm('Are you sure you want to delete this user?')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/users/${userId}`, {
+        method: 'DELETE',
+        headers: {
+          'X-User-Type': user?.userType || '',
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        alert(errorData.message || 'Failed to delete user');
+        return;
+      }
+
+      // Refresh the list
+      fetchUsers();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to delete user');
+    }
   };
 
   const user = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')!) : null;
@@ -256,9 +283,21 @@ const Users: React.FC<UsersPageProps> = ({ onLogout }) => {
                             startIcon={<EditIcon />}
                             onClick={() => navigate(`/users/${userItem.userId}/edit`)}
                             variant="outlined"
+                            sx={{ mr: 1 }}
                           >
                             Edit
                           </Button>
+                          {user?.userType === 'ADMIN' && (
+                            <Button
+                              size="small"
+                              startIcon={<DeleteIcon />}
+                              onClick={() => handleDeleteUser(userItem.userId)}
+                              variant="outlined"
+                              color="error"
+                            >
+                              Delete
+                            </Button>
+                          )}
                         </TableCell>
                       </TableRow>
                     ))

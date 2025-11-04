@@ -158,12 +158,21 @@ public class UserController {
      * Delete user (ADMIN only, soft delete)
      *
      * @param id the user ID
+     * @param userType the user type from frontend (ADMIN or EDITOR)
      * @return ApiResponse with success message
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete user", description = "Delete a user by ID (ADMIN only, soft delete)")
-    public ResponseEntity<ApiResponse<String>> deleteUser(@PathVariable Integer id) {
+    public ResponseEntity<ApiResponse<String>> deleteUser(
+            @PathVariable Integer id,
+            @RequestHeader(value = "X-User-Type", required = false) String userType) {
         try {
+            // Check if user is ADMIN
+            if (userType == null || !userType.equals("ADMIN")) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.error("Only ADMIN users can delete users"));
+            }
+
             userService.deleteUser(id);
             return ResponseEntity.ok(ApiResponse.success("User deleted successfully"));
         } catch (IllegalArgumentException e) {

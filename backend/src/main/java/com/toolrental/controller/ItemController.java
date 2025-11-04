@@ -232,12 +232,21 @@ public class ItemController {
      * Delete item (ADMIN only)
      *
      * @param id the item ID
+     * @param userType the user type from frontend (ADMIN or EDITOR)
      * @return ApiResponse with success message
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete item", description = "Delete an item (ADMIN only)")
-    public ResponseEntity<ApiResponse<String>> deleteItem(@PathVariable Integer id) {
+    public ResponseEntity<ApiResponse<String>> deleteItem(
+            @PathVariable Integer id,
+            @RequestHeader(value = "X-User-Type", required = false) String userType) {
         try {
+            // Check if user is ADMIN
+            if (userType == null || !userType.equals("ADMIN")) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.error("Only ADMIN users can delete items"));
+            }
+
             itemService.deleteItem(id);
             return ResponseEntity.ok(ApiResponse.success("Item deleted successfully"));
         } catch (IllegalArgumentException e) {

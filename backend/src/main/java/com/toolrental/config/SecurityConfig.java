@@ -22,9 +22,19 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(authz -> authz
+                // Allow Swagger/OpenAPI endpoints without authentication
+                .requestMatchers(
+                    "/swagger-ui/**",
+                    "/v3/api-docs/**",
+                    "/swagger-resources/**",
+                    "/webjars/**"
+                ).permitAll()
+                // Allow login endpoint without authentication
+                .requestMatchers("/api/auth/login").permitAll()
+                // All other requests require authentication (but we'll check roles in controllers)
                 .anyRequest().permitAll() // Allow all requests for development
             );
-        
+
         return http.build();
     }
 

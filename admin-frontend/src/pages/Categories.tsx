@@ -25,6 +25,7 @@ import {
 import LogoutIcon from '@mui/icons-material/Logout';
 import EditIcon from '@mui/icons-material/Edit';
 import VisibilityIcon from '@mui/icons-material/Visibility';
+import DeleteIcon from '@mui/icons-material/Delete';
 import { useNavigate } from 'react-router-dom';
 
 interface Category {
@@ -94,6 +95,32 @@ const Categories: React.FC<CategoriesPageProps> = ({ onLogout }) => {
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchName(e.target.value);
     setPage(0);
+  };
+
+  const handleDeleteCategory = async (categoryId: number) => {
+    if (!window.confirm('Are you sure you want to delete this category?')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/categories/${categoryId}`, {
+        method: 'DELETE',
+        headers: {
+          'X-User-Type': user?.userType || '',
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        alert(errorData.message || 'Failed to delete category');
+        return;
+      }
+
+      // Refresh the list
+      fetchCategories();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to delete category');
+    }
   };
 
   const user = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')!) : null;
@@ -229,9 +256,21 @@ const Categories: React.FC<CategoriesPageProps> = ({ onLogout }) => {
                             startIcon={<EditIcon />}
                             onClick={() => navigate(`/categories/${category.categoryId}/edit`)}
                             variant="outlined"
+                            sx={{ mr: 1 }}
                           >
                             Edit
                           </Button>
+                          {user?.userType === 'ADMIN' && (
+                            <Button
+                              size="small"
+                              startIcon={<DeleteIcon />}
+                              onClick={() => handleDeleteCategory(category.categoryId)}
+                              variant="outlined"
+                              color="error"
+                            >
+                              Delete
+                            </Button>
+                          )}
                         </TableCell>
                       </TableRow>
                     ))

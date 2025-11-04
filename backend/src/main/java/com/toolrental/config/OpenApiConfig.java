@@ -6,9 +6,13 @@ import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
 import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.tags.Tag;
+import io.swagger.v3.oas.models.media.Schema;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springdoc.core.models.GroupedOpenApi;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Configuration
 public class OpenApiConfig {
@@ -49,5 +53,38 @@ public class OpenApiConfig {
                         new Tag()
                                 .name("Items")
                                 .description("Inventory item management endpoints")));
+    }
+
+    /**
+     * Hide Entity classes from Swagger schema.
+     * Only DTOs should appear in the API documentation.
+     * Entity classes (User, Item, Category) are internal representations,
+     * not part of the public API contract.
+     */
+    @Bean
+    public OpenApiCustomizer hideEntitySchemas() {
+        return openApi -> {
+            if (openApi.getComponents() != null && openApi.getComponents().getSchemas() != null) {
+                openApi.getComponents().setSchemas(
+                    openApi.getComponents().getSchemas().entrySet().stream()
+                        .filter(entry -> !isEntityClass(entry.getKey()))
+                        .collect(Collectors.toMap(
+                            java.util.Map.Entry::getKey,
+                            java.util.Map.Entry::getValue
+                        ))
+                );
+            }
+        };
+    }
+
+    /**
+     * Determine if a schema name is an Entity class that should be hidden.
+     * Entities from com.toolrental.entity package should not appear in API docs.
+     */
+    private boolean isEntityClass(String schemaName) {
+        // Hide entity classes: User, Item, Category
+        return schemaName.equals("User") ||
+               schemaName.equals("Item") ||
+               schemaName.equals("Category");
     }
 }

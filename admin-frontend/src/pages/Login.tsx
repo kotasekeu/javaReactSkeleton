@@ -1,38 +1,38 @@
 import React, { useState } from 'react';
-import {
-  Container,
-  Box,
-  TextField,
-  Button,
-  Typography,
-  Paper,
-  Alert,
-  CircularProgress,
-  InputAdornment,
-  IconButton,
-} from '@mui/material';
-import { Visibility, VisibilityOff } from '@mui/icons-material';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { Box, Container, TextField, Button, Typography, Paper, Alert } from '@mui/material';
 
-const Login: React.FC = () => {
+interface LoginProps {
+  onLoginSuccess: () => void;
+}
+
+const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
   const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('admin123');
-  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  const { login } = useAuth();
-  const navigate = useNavigate();
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    setError('');
     setLoading(true);
 
     try {
-      await login(username, password);
-      navigate('/dashboard');
+      const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Invalid username or password');
+      }
+
+      const data = await response.json();
+      localStorage.setItem('user', JSON.stringify(data.data));
+      localStorage.setItem('authToken', 'authenticated');
+      onLoginSuccess();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {
@@ -41,145 +41,54 @@ const Login: React.FC = () => {
   };
 
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-      }}
-    >
+    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', background: '#f5f5f5' }}>
       <Container maxWidth="sm">
-        <Paper
-          elevation={10}
-          sx={{
-            padding: 4,
-            borderRadius: 2,
-            boxShadow: '0 10px 40px rgba(0, 0, 0, 0.3)',
-          }}
-        >
-          <Box sx={{ textAlign: 'center', mb: 4 }}>
-            <Typography
-              variant="h3"
-              sx={{
-                fontWeight: 700,
-                color: '#667eea',
-                mb: 1,
-              }}
-            >
-              Asset Sphere
-            </Typography>
-            <Typography
-              variant="subtitle1"
-              sx={{
-                color: '#666',
-                mb: 2,
-              }}
-            >
-              Admin Portal
-            </Typography>
-            <Typography variant="body2" sx={{ color: '#999' }}>
-              Inventory Management System
-            </Typography>
-          </Box>
+        <Paper sx={{ padding: 4, borderRadius: 2 }}>
+          <Typography variant="h4" sx={{ mb: 1, textAlign: 'center', fontWeight: 'bold' }}>
+            Asset Sphere
+          </Typography>
+          <Typography variant="subtitle2" sx={{ mb: 3, textAlign: 'center', color: '#666' }}>
+            Admin Login
+          </Typography>
 
-          <form onSubmit={handleSubmit}>
-            {error && (
-              <Alert severity="error" sx={{ mb: 2 }}>
-                {error}
-              </Alert>
-            )}
+          <form onSubmit={handleLogin}>
+            {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
             <TextField
               fullWidth
               label="Username"
-              type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               margin="normal"
-              placeholder="admin"
               disabled={loading}
-              sx={{
-                '& .MuiOutlinedInput-root': {
-                  '&:hover fieldset': {
-                    borderColor: '#667eea',
-                  },
-                },
-              }}
             />
 
             <TextField
               fullWidth
               label="Password"
-              type={showPassword ? 'text' : 'password'}
+              type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               margin="normal"
               disabled={loading}
-              InputProps={{
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton
-                      onClick={() => setShowPassword(!showPassword)}
-                      edge="end"
-                      disabled={loading}
-                    >
-                      {showPassword ? <VisibilityOff /> : <Visibility />}
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              }}
-              sx={{
-                '& .MuiOutlinedInput-root': {
-                  '&:hover fieldset': {
-                    borderColor: '#667eea',
-                  },
-                },
-              }}
             />
 
             <Button
               fullWidth
               variant="contained"
+              color="primary"
               size="large"
               type="submit"
+              sx={{ mt: 3 }}
               disabled={loading}
-              sx={{
-                mt: 3,
-                mb: 2,
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                textTransform: 'none',
-                fontSize: '1rem',
-                fontWeight: 600,
-                padding: '12px',
-                '&:hover': {
-                  background: 'linear-gradient(135deg, #5568d3 0%, #6a3f91 100%)',
-                },
-              }}
             >
-              {loading ? (
-                <>
-                  <CircularProgress size={20} sx={{ mr: 1, color: 'white' }} />
-                  Logging in...
-                </>
-              ) : (
-                'Sign In'
-              )}
+              {loading ? 'Logging in...' : 'Sign In'}
             </Button>
           </form>
 
-          <Box sx={{ mt: 3, pt: 2, borderTop: '1px solid #eee' }}>
-            <Typography variant="caption" sx={{ color: '#999', display: 'block', mb: 1 }}>
-              Demo Credentials:
-            </Typography>
-            <Typography variant="caption" sx={{ color: '#666', display: 'block' }}>
-              Admin: admin / admin123
-            </Typography>
-            <Typography variant="caption" sx={{ color: '#666', display: 'block' }}>
-              Editor: editor / editor123
-            </Typography>
-          </Box>
+          <Typography variant="caption" sx={{ display: 'block', mt: 2, color: '#999', textAlign: 'center' }}>
+            Demo: admin / admin123 or editor / editor123
+          </Typography>
         </Paper>
       </Container>
     </Box>

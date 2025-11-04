@@ -1,4 +1,4 @@
-# AssetSphere - Simple Skeleton Architecture
+# Simple Skeleton Architecture
 
 A modern, clean, and well-documented asset management system built with Spring Boot, React, and MySQL. This project demonstrates best practices for a production-ready web application with separate API backend, customer-facing frontend, and admin dashboard.
 

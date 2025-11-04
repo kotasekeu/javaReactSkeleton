@@ -11,11 +11,6 @@ COPY tsconfig*.json ./
 # Install dependencies
 RUN npm install --legacy-peer-deps
 
-# Copy source code
-COPY src/ ./src/
-COPY public/ ./public/
-COPY index.html ./
-
 # Expose port 3001
 EXPOSE 3001
 
